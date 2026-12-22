@@ -1,0 +1,17 @@
+{
+  "name": "lsx-2026-top5-men-tracker",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Hourly Làn Sóng Xanh 2026 men's vote tracker",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3"
+  }
+}

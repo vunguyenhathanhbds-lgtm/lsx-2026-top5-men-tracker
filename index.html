@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071710">
+  <title>LSX 2026 — TOP 5 MEN TRACKER</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#071710; --panel:#10291f; --panel2:#17382a;
+      --line:#28513c; --green:#65efa6; --muted:#9bb8a8;
+      --white:#f4fff8; --red:#ff8b8b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px;background:var(--bg);color:var(--white);
+      font-family:Inter,Arial,sans-serif}
+    .wrap{max-width:1120px;margin:auto}
+    header{text-align:center;padding:22px 0 26px}
+    h1{margin:0;color:var(--green);font-size:clamp(24px,4vw,36px);letter-spacing:.5px}
+    .subtitle{margin:9px 0 0;color:var(--muted);font-size:12px;letter-spacing:3px}
+    .panel{background:var(--panel);border:1px solid var(--line);
+      border-radius:16px;padding:20px;margin-bottom:18px}
+    .topline{display:flex;align-items:center;justify-content:space-between;
+      gap:12px;flex-wrap:wrap}
+    .status{display:flex;align-items:center;gap:8px;color:var(--green);font-weight:700}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--green);
+      box-shadow:0 0 12px var(--green)}
+    .muted{color:var(--muted);font-size:12px;line-height:1.6}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+      margin:18px 0}
+    .stat{background:var(--panel2);padding:17px;border-radius:12px;min-width:0}
+    .stat-label{font-size:12px;color:var(--muted)}
+    .stat-value{font-size:clamp(19px,3vw,27px);font-weight:800;color:var(--green);
+      margin-top:9px;overflow-wrap:anywhere}
+    h2{font-size:17px;margin:0 0 16px}
+    .artist{display:grid;grid-template-columns:42px 48px minmax(0,1fr) auto;
+      align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid var(--line)}
+    .artist:last-child{border-bottom:0}
+    .rank{font-size:22px;font-weight:800;color:var(--green)}
+    .avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;
+      background:#254a37;border:1px solid #3d7054}
+    .artist-name{font-weight:750}
+    .artist-id{font-size:11px;color:var(--muted);margin-top:4px}
+    .growth{font-size:12px;margin-top:5px;color:var(--green)}
+    .growth.down{color:var(--red)}
+    .votes{text-align:right;font-weight:800;font-size:clamp(16px,2.5vw,21px);
+      white-space:nowrap}
+    .chart-wrap{height:360px;position:relative}
+    .history-row{display:flex;justify-content:space-between;gap:12px;
+      padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+    .history-row:last-child{border-bottom:0}
+    button{border:0;border-radius:9px;padding:11px 15px;background:var(--green);
+      color:#062316;font-weight:800;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .error{color:#ffaaaa}
+    .foot{text-align:center;color:var(--muted);font-size:11px;padding:8px 0 24px}
+    @media(max-width:620px){
+      body{padding:12px}
+      .panel{padding:15px}
+      .stats{grid-template-columns:1fr}
+      .artist{grid-template-columns:30px 40px minmax(0,1fr) auto;gap:8px}
+      .avatar{width:38px;height:38px}
+      .rank{font-size:19px}
+      .chart-wrap{height:300px}
+      .history-row{flex-direction:column;gap:4px}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌊 LÀN SÓNG XANH 2026</h1>
+    <p class="subtitle">TOP 5 MEN · TOTAL VOTE TRACKER</p>
+  </header>
+
+  <section class="panel">
+    <div class="topline">
+      <div class="status"><span class="dot"></span> AUTOMATIC TRACKING</div>
+      <button id="refreshBtn" type="button">Làm mới giao diện</button>
+    </div>
+    <p class="muted" id="updated">Đang tải dữ liệu...</p>
+    <p class="muted" id="nextUpdate"></p>
+    <p class="muted" id="apiError"></p>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">TỔNG VOTE TOP 5</div>
+      <div class="stat-value" id="totalVotes">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ĐANG DẪN ĐẦU</div>
+      <div class="stat-value" id="leader">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">SNAPSHOT TRONG 24H</div>
+      <div class="stat-value" id="snapshotCount">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>🏆 BẢNG XẾP HẠNG NAM</h2>
+    <div id="artists" class="muted">Đang tải bảng xếp hạng...</div>
+  </section>
+
+  <section class="panel">
+    <div class="topline">
+      <h2>📈 TOTAL VOTE — 24 GIỜ GẦN NHẤT</h2>
+      <span class="muted">Đơn vị: lượt vote</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="voteChart" aria-label="Biểu đồ tổng vote TOP 5 trong 24 giờ"></canvas>
+    </div>
+    <p class="muted">Mỗi điểm là một snapshot được máy chủ ghi nhận. Nếu thiếu điểm, máy chủ có thể đã offline hoặc API không phản hồi ở giờ đó.</p>
+  </section>
+
+  <section class="panel">
+    <h2>🕒 LỊCH SỬ CẬP NHẬT</h2>
+    <div id="historyList" class="muted">Chưa có lịch sử.</div>
+  </section>
+
+  <div class="foot">Nguồn dữ liệu: API bình chọn 1Vote · Múi giờ Asia/Ho_Chi_Minh</div>
+</div>
+
+<script>
+  const number = value => Number(value || 0).toLocaleString("vi-VN");
+  let voteChart = null;
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[char]);
+  }
+
+  function formatDate(value) {
+    if (!value) return "Chưa có dữ liệu";
+    return new Date(value).toLocaleString("vi-VN", {
+      timeZone:"Asia/Ho_Chi_Minh",
+      day:"2-digit", month:"2-digit",
+      hour:"2-digit", minute:"2-digit"
+    });
+  }
+
+  function formatHour(value) {
+    return new Date(value).toLocaleTimeString("vi-VN", {
+      timeZone:"Asia/Ho_Chi_Minh",
+      hour:"2-digit", minute:"2-digit"
+    });
+  }
+
+  function renderArtists(top5) {
+    const target = document.getElementById("artists");
+    if (!top5.length) {
+      target.textContent = "Chưa có dữ liệu nghệ sĩ.";
+      return;
+    }
+
+    target.innerHTML = top5.map((artist, index) => {
+      const growth = artist.growthSincePreviousSnapshot;
+      const growthText = growth === null || growth === undefined
+        ? "Đang chờ snapshot tiếp theo"
+        : `${growth >= 0 ? "+" : ""}${number(growth)} vote so với snapshot trước`;
+      const growthClass = growth < 0 ? "growth down" : "growth";
+
+      return `
+        <div class="artist">
+          <div class="rank">#${index + 1}</div>
+          <img class="avatar" src="${escapeHtml(artist.avatar)}"
+               alt="" referrerpolicy="no-referrer"
+               onerror="this.style.visibility='hidden'">
+          <div>
+            <div class="artist-name">${escapeHtml(artist.name)}</div>
+            <div class="artist-id">ID: ${escapeHtml(artist.id)}</div>
+            <div class="${growthClass}">${growthText}</div>
+          </div>
+          <div class="votes">${number(artist.votes)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderChart(history, latestTop5) {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const rows = history.filter(row =>
+      new Date(row.timestamp).getTime() >= cutoff
+    );
+
+    const ids = latestTop5.map(artist => artist.id);
+    const names = Object.fromEntries(latestTop5.map(a => [a.id, a.name]));
+
+    const datasets = ids.map((id, index) => {
+      const colors = ["#65efa6", "#77c9ff", "#ffd166", "#d7a5ff", "#ff9f9f"];
+      return {
+        label: names[id] || id,
+        data: rows.map(row => {
+          const match = row.candidates.find(candidate => candidate.id === id);
+          return match ? match.votes : null;
+        }),
+        borderColor: colors[index % colors.length],
+        backgroundColor: colors[index % colors.length],
+        borderWidth: 2,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: 0.25,
+        spanGaps: false
+      };
+    });
+
+    const canvas = document.getElementById("voteChart");
+    if (voteChart) voteChart.destroy();
+
+    voteChart = new Chart(canvas, {
+      type: "line",
+      data: {
+        labels: rows.map(row => formatHour(row.timestamp)),
+        datasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode:"index", intersect:false },
+        plugins: {
+          legend: {
+            position:"bottom",
+            labels: { color:"#eafff1", usePointStyle:true, boxWidth:8 }
+          },
+          tooltip: {
+            callbacks: {
+              label: context => `${context.dataset.label}: ${number(context.parsed.y)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color:"#9bb8a8", maxRotation:0, autoSkip:true },
+            grid: { color:"rgba(155,184,168,.10)" }
+          },
+          y: {
+            beginAtZero:false,
+            ticks: { color:"#9bb8a8", callback:value => number(value) },
+            grid: { color:"rgba(155,184,168,.10)" }
+          }
+        }
+      }
+    });
+  }
+
+  function renderHistory(history) {
+    const target = document.getElementById("historyList");
+    const rows = history.slice(-12).reverse();
+
+    if (!rows.length) {
+      target.textContent = "Chưa có snapshot. Kiểm tra token và kết nối API.";
+      return;
+    }
+
+    target.innerHTML = rows.map(row => {
+      const leader = row.candidates[0];
+      return `
+        <div class="history-row">
+          <span>${formatDate(row.timestamp)}</span>
+          <strong>${escapeHtml(leader?.name || "—")} · ${number(leader?.votes || 0)} vote</strong>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function loadData() {
+    const button = document.getElementById("refreshBtn");
+    button.disabled = true;
+
+    try {
+      const response = await fetch("/api/top5", { cache:"no-store" });
+      if (!response.ok) throw new Error(`Server trả về HTTP ${response.status}`);
+
+      const data = await response.json();
+      const top5 = data.latestTop5 || [];
+      const history = data.history24h || [];
+
+      document.getElementById("updated").textContent =
+        `Snapshot mới nhất: ${formatDate(data.latestTimestamp)}`;
+
+      document.getElementById("snapshotCount").textContent = history.length;
+      document.getElementById("apiError").textContent = data.lastError
+        ? `Lỗi API: ${data.lastError}`
+        : "";
+
+      if (!top5.length) {
+        document.getElementById("artists").textContent =
+          "Chưa có dữ liệu. Máy chủ sẽ thử lấy dữ liệu lại.";
+        document.getElementById("totalVotes").textContent = "—";
+        document.getElementById("leader").textContent = "—";
+      } else {
+        document.getElementById("totalVotes").textContent =
+          number(top5.reduce((sum, artist) => sum + artist.votes, 0));
+        document.getElementById("leader").textContent = top5[0].name;
+        renderArtists(top5);
+      }
+
+      renderChart(history, top5);
+      renderHistory(history);
+      updateNextHour();
+    } catch (error) {
+      document.getElementById("apiError").textContent =
+        `Không tải được dữ liệu: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function updateNextHour() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setHours(now.getHours() + 1, 0, 0, 0);
+    document.getElementById("nextUpdate").textContent =
+      `Lần lấy dữ liệu tự động tiếp theo: ${next.toLocaleTimeString("vi-VN", {
+        timeZone:"Asia/Ho_Chi_Minh", hour:"2-digit", minute:"2-digit"
+      })} (giờ Việt Nam)`;
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", loadData);
+
+  loadData();
+  // Chỉ làm mới giao diện; việc gọi API nguồn vẫn do máy chủ chạy theo giờ.
+  setInterval(loadData, 60 * 1000);
+  setInterval(updateNextHour, 30 * 1000);
+</script>
+</body>
+</html>
